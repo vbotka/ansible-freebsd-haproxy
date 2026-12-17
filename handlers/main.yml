@@ -5,6 +5,7 @@
 # handlers for vbotka.freebsd_haproxy
 - name: Enable and start haproxy
   listen: enable and start haproxy
+  register: haproxy_started
   vbotka.freebsd.service:
     script: "{{ haproxy_service }}"
     command: start
@@ -17,14 +18,20 @@
 
 - name: Restart haproxy
   listen: restart haproxy
-  when: haproxy_enable | bool
+  register: haproxy_restarted
+  when:
+    - haproxy_enable | bool
+    - not (haproxy_started.changed | d(false))
   vbotka.freebsd.service:
     script: "{{ haproxy_service }}"
     command: restart
 
 - name: Reload haproxy
   listen: reload haproxy
-  when: haproxy_enable | bool
+  when:
+    - haproxy_enable | bool
+    - not (haproxy_started.changed | d(false))
+    - not (haproxy_restarted.changed | d(false))
   vbotka.freebsd.service:
     script: "{{ haproxy_service }}"
     command: reload

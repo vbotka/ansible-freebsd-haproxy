@@ -47,10 +47,5 @@
   ansible.builtin.debug:
     msg: "{{ '{}'.format(msg) }}"
 
-
-- name: "Debug: Render haproxy_conf haproxy_debug2={{ haproxy_debug2 }}"
-  ansible.builtin.debug:
-    msg: "{{ haproxy_conf | vbotka.freebsd.to_ast | vbotka.freebsd.ast_to_haproxy }}"
-
 # EOF
 ...
