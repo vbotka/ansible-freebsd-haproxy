@@ -5,6 +5,14 @@ vbotka.freebsd_haproxy 1.0 Release Notes
 .. contents:: Topics
 
 
+1.1.1
+=====
+
+Release Summary
+---------------
+Default template update.
+
+
 1.1.0
 =====
 

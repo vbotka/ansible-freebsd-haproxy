@@ -29,11 +29,20 @@ global
 {% if haproxy_global.daemon | default(true) %}
     daemon
 {% endif %}
-{% if haproxy_global.maxconn is defined %}
-    maxconn {{ haproxy_global.maxconn }}
-{% endif %}
 {% if haproxy_global.nbthread is defined %}
     nbthread {{ haproxy_global.nbthread }}
+{% endif %}
+{% if haproxy_global.cpu_map is defined %}
+{% if haproxy_global.cpu_map is string %}
+    cpu-map {{ haproxy_global.cpu_map }}
+{% else %}
+{% for cm in haproxy_global.cpu_map %}
+    cpu-map {{ cm }}
+{% endfor %}
+{% endif %}
+{% endif %}
+{% if haproxy_global.maxconn is defined %}
+    maxconn {{ haproxy_global.maxconn }}
 {% endif %}
 {% if haproxy_global.stats_socket is defined and haproxy_global.stats_socket %}
     stats socket {{ haproxy_global.stats_socket }}
@@ -47,14 +56,17 @@ global
 {% if haproxy_global.crt_base is defined %}
     crt-base {{ haproxy_global.crt_base }}
 {% endif %}
+{% if haproxy_global.ssl_default_bind_options is defined %}
+    ssl-default-bind-options {{ haproxy_global.ssl_default_bind_options }}
+{% endif %}
 {% if haproxy_global.ssl_default_bind_ciphers is defined %}
     ssl-default-bind-ciphers {{ haproxy_global.ssl_default_bind_ciphers }}
 {% endif %}
 {% if haproxy_global.ssl_default_bind_ciphersuites is defined %}
     ssl-default-bind-ciphersuites {{ haproxy_global.ssl_default_bind_ciphersuites }}
 {% endif %}
-{% if haproxy_global.ssl_default_bind_options is defined %}
-    ssl-default-bind-options {{ haproxy_global.ssl_default_bind_options }}
+{% if haproxy_global.ssl_default_server_options is defined %}
+    ssl-default-server-options {{ haproxy_global.ssl_default_server_options }}
 {% endif %}
 {% if haproxy_global.ssl_default_server_ciphers is defined %}
     ssl-default-server-ciphers {{ haproxy_global.ssl_default_server_ciphers }}
@@ -62,9 +74,9 @@ global
 {% if haproxy_global.ssl_default_server_ciphersuites is defined %}
     ssl-default-server-ciphersuites {{ haproxy_global.ssl_default_server_ciphersuites }}
 {% endif %}
-{% if haproxy_global.ssl_default_server_options is defined %}
-    ssl-default-server-options {{ haproxy_global.ssl_default_server_options }}
-{% endif %}
+{% for t_key, t_val in (haproxy_global.tune | default({})).items() %}
+    tune.{{ t_key }} {{ t_val }}
+{% endfor %}
 {% for opt in haproxy_global.raw_options | default([]) %}
     {{ opt }}
 {% endfor %}
@@ -97,7 +109,7 @@ defaults
 {% for opt in haproxy_defaults.raw_options | default([]) %}
     {{ opt }}
 {% endfor %}
-{% if haproxy_stats.enabled | default(false) %}
+{% if (haproxy_stats | default({})).enabled | default(false) %}
 
 #---------------------------------------------------------------------
 # Stats & Prometheus Exporter
@@ -193,14 +205,27 @@ backend {{ name }}
 {% if be.default_server is defined %}
     default-server {{ be.default_server }}
 {% endif %}
-{% for srv in be.servers | default([]) %}
+{% if be.servers is defined %}
+{% if be.servers is mapping %}
+{% for srv_name, srv in be.servers.items() %}
 {% if srv is string %}
-    server {{ srv }}
+    server {{ srv_name }} {{ srv }}
 {% else %}
-    server {{ srv.name }} {{ srv.address }}{% if srv.port is defined %}:{{ srv.port }}{% endif %}{% if srv.check | default(true) %} check{% endif %}{% if srv.backup | default(false) %} backup{% endif %}{% if srv.options is defined %} {{ srv.options if srv.options is string else srv.options | join(' ') }}{% endif %}
+    server {{ srv_name }} {{ srv.address }}{% if srv.port is defined and srv.port is not none and srv.port | string | length > 0 %}:{{ srv.port }}{% endif %}{% if srv.check | default(true) %} check{% endif %}{% if srv.backup | default(false) %} backup{% endif %}{% if srv.options is defined %} {{ srv.options if srv.options is string else srv.options | join(' ') }}{% endif %}
 
 {% endif %}
 {% endfor %}
+{% else %}
+{% for srv in be.servers %}
+{% if srv is string %}
+    server {{ srv }}
+{% else %}
+    server {{ srv.name }} {{ srv.address }}{% if srv.port is defined and srv.port is not none and srv.port | string | length > 0 %}:{{ srv.port }}{% endif %}{% if srv.check | default(true) %} check{% endif %}{% if srv.backup | default(false) %} backup{% endif %}{% if srv.options is defined %} {{ srv.options if srv.options is string else srv.options | join(' ') }}{% endif %}
+
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endif %}
 {% endfor %}
 {% for name, ls in (haproxy_listens | default({})).items() %}
 
@@ -229,14 +254,27 @@ listen {{ name }}
 {% if ls.default_server is defined %}
     default-server {{ ls.default_server }}
 {% endif %}
-{% for srv in ls.servers | default([]) %}
+{% if ls.servers is defined %}
+{% if ls.servers is mapping %}
+{% for srv_name, srv in ls.servers.items() %}
 {% if srv is string %}
-    server {{ srv }}
+    server {{ srv_name }} {{ srv }}
 {% else %}
-    server {{ srv.name }} {{ srv.address }}{% if srv.port is defined %}:{{ srv.port }}{% endif %}{% if srv.check | default(true) %} check{% endif %}{% if srv.backup | default(false) %} backup{% endif %}{% if srv.options is defined %} {{ srv.options if srv.options is string else srv.options | join(' ') }}{% endif %}
+    server {{ srv_name }} {{ srv.address }}{% if srv.port is defined and srv.port is not none and srv.port | string | length > 0 %}:{{ srv.port }}{% endif %}{% if srv.check | default(true) %} check{% endif %}{% if srv.backup | default(false) %} backup{% endif %}{% if srv.options is defined %} {{ srv.options if srv.options is string else srv.options | join(' ') }}{% endif %}
 
 {% endif %}
 {% endfor %}
+{% else %}
+{% for srv in ls.servers %}
+{% if srv is string %}
+    server {{ srv }}
+{% else %}
+    server {{ srv.name }} {{ srv.address }}{% if srv.port is defined and srv.port is not none and srv.port | string | length > 0 %}:{{ srv.port }}{% endif %}{% if srv.check | default(true) %} check{% endif %}{% if srv.backup | default(false) %} backup{% endif %}{% if srv.options is defined %} {{ srv.options if srv.options is string else srv.options | join(' ') }}{% endif %}
+
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endif %}
 {% endfor %}
 {% if haproxy_extra_config is defined and haproxy_extra_config %}
 
